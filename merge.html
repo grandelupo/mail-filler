@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Balance Sheets Merger</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #007bff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        
+        .upload-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            text-align: center;
+            background-color: #fafafa;
+        }
+        
+        .upload-section.dragover {
+            border-color: #007bff;
+            background-color: #f0f8ff;
+        }
+        
+        input[type="file"] {
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .month-input {
+            margin: 10px 0;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        
+        .button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: background-color 0.3s;
+        }
+        
+        .button:hover {
+            background-color: #0056b3;
+        }
+        
+        .button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .button.secondary {
+            background-color: #6c757d;
+        }
+        
+        .button.secondary:hover {
+            background-color: #545b62;
+        }
+        
+        .results-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .results-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .preview-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+            min-width: 120px;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .file-list {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            background-color: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .remove-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .remove-btn:hover {
+            background-color: #c82333;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Email Generator</a>
+        <h1>📊 PDF Balance Sheets Merger</h1>
+        
+        <div class="upload-section" id="uploadSection">
+            <h3>Upload Multiple PDF Reports</h3>
+            <p>Select multiple balance report PDF files to merge</p>
+            <input type="file" id="pdfFiles" accept=".pdf" multiple />
+            <p><small>Select multiple PDF files from different months</small></p>
+        </div>
+        
+        <div class="file-list" id="fileList" style="display: none;">
+            <h4>📁 Uploaded Files</h4>
+            <div id="fileItems"></div>
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="button" id="processBtn" onclick="processPDFs()" disabled>🔍 Process All PDFs</button>
+            <button class="button secondary" id="downloadBtn" onclick="downloadMergedPDF()" disabled>📄 Download Merged PDF</button>
+            <button class="button secondary" id="downloadCsvBtn" onclick="downloadCSV()" disabled>📊 Download CSV</button>
+        </div>
+        
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <h3>📈 Processing Results</h3>
+            <div id="statusDiv"></div>
+            
+            <div class="stats" id="statsDiv" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalFiles">0</div>
+                    <div class="stat-label">Files Processed</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalRecords">0</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="uniquePeople">0</div>
+                    <div class="stat-label">Unique People</div>
+                </div>
+            </div>
+            
+            <div class="preview-section" id="previewSection" style="display: none;">
+                <h4>📋 Data Preview (First 20 records)</h4>
+                <div id="dataPreview"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFiles = [];
+        let mergedData = [];
+        
+        // Initialize PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        
+        // File input handling
+        document.getElementById('pdfFiles').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            uploadedFiles = files.map((file, index) => ({
+                id: index,
+                file: file,
+                name: file.name,
+                month: extractMonthFromFilename(file.name)
+            }));
+            
+            if (uploadedFiles.length > 0) {
+                document.getElementById('processBtn').disabled = false;
+                showFileList();
+                showStatus(`${uploadedFiles.length} files selected`, 'info');
+            }
+        });
+        
+        // Drag and drop functionality
+        const uploadSection = document.getElementById('uploadSection');
+        
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+        
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            const files = Array.from(e.dataTransfer.files).filter(file => file.type === 'application/pdf');
+            if (files.length > 0) {
+                uploadedFiles = files.map((file, index) => ({
+                    id: uploadedFiles.length + index,
+                    file: file,
+                    name: file.name,
+                    month: extractMonthFromFilename(file.name)
+                }));
+                
+                document.getElementById('processBtn').disabled = false;
+                showFileList();
+                showStatus(`${uploadedFiles.length} files selected`, 'info');
+            }
+        });
+        
+        function extractMonthFromFilename(filename) {
+            // Try to extract month from filename patterns like "2025-01", "January 2025", etc.
+            const monthPatterns = [
+                /(\d{4})-(\d{2})/,  // 2025-01
+                /(\d{2})-(\d{4})/,  // 01-2025
+                /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/i,
+                /(\d{4})\s+(January|February|March|April|May|June|July|August|September|October|November|December)/i
+            ];
+            
+            for (const pattern of monthPatterns) {
+                const match = filename.match(pattern);
+                if (match) {
+                    if (pattern.source.includes('January|February')) {
+                        // Month name pattern
+                        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                                          'July', 'August', 'September', 'October', 'November', 'December'];
+                        const monthIndex = monthNames.findIndex(name => 
+                            name.toLowerCase() === match[1].toLowerCase() || 
+                            name.toLowerCase() === match[2].toLowerCase()
+                        );
+                        if (monthIndex !== -1) {
+                            const year = match[1].match(/\d{4}/) ? match[1] : match[2];
+                            return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+                        }
+                    } else {
+                        // Numeric pattern
+                        const year = match[1].length === 4 ? match[1] : match[2];
+                        const month = match[1].length === 4 ? match[2] : match[1];
+                        return `${year}-${month}`;
+                    }
+                }
+            }
+            
+            // Return null to indicate we need to extract from PDF content
+            return null;
+        }
+        
+        function showFileList() {
+            const fileListDiv = document.getElementById('fileList');
+            const fileItemsDiv = document.getElementById('fileItems');
+            
+            fileItemsDiv.innerHTML = uploadedFiles.map(fileData => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <span>📄 ${fileData.name}</span>
+                        <span style="color: #666;">Month: ${fileData.month || 'Will extract from PDF...'}</span>
+                    </div>
+                    <button class="remove-btn" onclick="removeFile(${fileData.id})">Remove</button>
+                </div>
+            `).join('');
+            
+            fileListDiv.style.display = 'block';
+        }
+        
+        function removeFile(fileId) {
+            uploadedFiles = uploadedFiles.filter(f => f.id !== fileId);
+            if (uploadedFiles.length === 0) {
+                document.getElementById('processBtn').disabled = true;
+                document.getElementById('fileList').style.display = 'none';
+            } else {
+                showFileList();
+            }
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusDiv');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function showResults() {
+            document.getElementById('resultsSection').style.display = 'block';
+        }
+        
+        function showStats() {
+            document.getElementById('statsDiv').style.display = 'flex';
+        }
+        
+        function showPreview() {
+            document.getElementById('previewSection').style.display = 'block';
+        }
+        
+        async function processPDFs() {
+            if (uploadedFiles.length === 0) {
+                showStatus('Please select PDF files first.', 'error');
+                return;
+            }
+            
+            showStatus('Processing PDFs...', 'info');
+            document.getElementById('processBtn').disabled = true;
+            
+            try {
+                mergedData = []; // Reset merged data for this processing session
+                
+                for (const fileData of uploadedFiles) {
+                    const arrayBuffer = await fileData.file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                    
+                    let extractedMonth = fileData.month;
+                    
+                    // Process each page
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const textContent = await page.getTextContent();
+                        
+                        // Extract text from page with better spacing
+                        let pageText = '';
+                        let lastY = 0;
+                        
+                        for (let i = 0; i < textContent.items.length; i++) {
+                            const item = textContent.items[i];
+                            const currentY = item.transform[5];
+                            const currentX = item.transform[4];
+                            
+                            // Add newline if we're on a new line
+                            if (i > 0 && Math.abs(currentY - lastY) > 5) {
+                                pageText += '\n';
+                            }
+                            
+                            pageText += item.str;
+                            
+                            // Add space if next item is not close horizontally
+                            if (i < textContent.items.length - 1) {
+                                const nextItem = textContent.items[i + 1];
+                                const nextX = nextItem.transform[4];
+                                const nextY = nextItem.transform[5];
+                                
+                                // If items are far apart horizontally, add space
+                                if (Math.abs(currentX - nextX) > 20) {
+                                    pageText += ' ';
+                                }
+                            }
+                            
+                            lastY = currentY;
+                        }
+                        
+                        // Debug: Log the extracted text
+                        console.log(`Page ${pageNum} text (first 2000 chars):`, pageText.substring(0, 2000));
+                        console.log(`Page ${pageNum} full text length:`, pageText.length);
+                        
+                        // Extract month from first page if not already determined
+                        if (!extractedMonth && pageNum === 1) {
+                            extractedMonth = extractDateFromPDFText(pageText);
+                            console.log(`Extracted month for ${fileData.name}:`, extractedMonth);
+                        }
+                        
+                        const pageRecords = extractDataFromText(pageText, extractedMonth);
+                        console.log(`Page ${pageNum} extracted ${pageRecords.length} records`);
+                        mergedData.push(...pageRecords); // Add records from this page to merged data
+                    }
+                }
+                
+                // Show results
+                showResults();
+                showStats();
+                showPreview();
+                
+                updateStats();
+                showDataPreview();
+                
+                document.getElementById('downloadBtn').disabled = false;
+                document.getElementById('downloadCsvBtn').disabled = false;
+                showStatus(`Successfully processed ${uploadedFiles.length} files and extracted ${mergedData.length} records.`, 'success');
+                
+            } catch (error) {
+                console.error('Error processing PDFs:', error);
+                showStatus('Error processing PDFs: ' + error.message, 'error');
+            } finally {
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+        
+        function extractDateFromPDFText(text) {
+            // Look for date patterns in the PDF text
+            // Pattern: "na dzień YYYY-MM-DD" or "na dzień DD.MM.YYYY"
+            const datePatterns = [
+                /na dzień (\d{4})-(\d{2})-(\d{2})/i,
+                /na dzień (\d{1,2})\.(\d{1,2})\.(\d{4})/i,
+                /(\d{4})-(\d{2})-(\d{2})/,
+                /(\d{1,2})\.(\d{1,2})\.(\d{4})/
+            ];
+            
+            for (const pattern of datePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    if (pattern.source.includes('na dzień')) {
+                        // Format: "na dzień YYYY-MM-DD" or "na dzień DD.MM.YYYY"
+                        if (match[1].length === 4) {
+                            // YYYY-MM-DD format
+                            return `${match[1]}-${match[2]}`;
+                        } else {
+                            // DD.MM.YYYY format
+                            return `${match[3]}-${match[2].padStart(2, '0')}`;
+                        }
+                    } else {
+                        // Direct date match
+                        if (match[1].length === 4) {
+                            // YYYY-MM-DD format
+                            return `${match[1]}-${match[2]}`;
+                        } else {
+                            // DD.MM.YYYY format
+                            return `${match[3]}-${match[2].padStart(2, '0')}`;
+                        }
+                    }
+                }
+            }
+            
+            // Fallback: use current date
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+        
+        function extractDataFromText(text, month) {
+            // If month is null, extract it from the PDF text
+            if (!month) {
+                month = extractDateFromPDFText(text);
+                console.log('Extracted month from PDF:', month);
+            }
+            
+            const extractedRecords = []; // Local array to store records from this PDF
+            
+            // Try a more robust approach first - look for complete table rows
+            const lines = text.split(/\n/);
+            console.log('Processing lines:', lines.length);
+            
+            for (const line of lines) {
+                // Look for complete table rows with the pattern: number KRAKOW_SSP7-XX Name Surname number number number number
+                // More flexible pattern to handle various spacing and number formats
+                const match = line.match(/(\d+)\s+(KRAKOW_SSP7-\d+)\s+([A-Za-ząćęłńóśźżĄĆĘŁŃÓŚŹŻ\s]+?)\s+(-?\d+[\s,]*\d*[.,]?\d*)\s+(-?\d+[\s,]*\d*[.,]?\d*)\s+(-?\d+[\s,]*\d*[.,]?\d*)\s+(-?\d+[\s,]*\d*[.,]?\d*)/);
+                
+                // Debug: Log lines that contain KRAKOW_SSP7
+                if (line.includes('KRAKOW_SSP7')) {
+                    console.log('Found KRAKOW_SSP7 line:', line);
+                    console.log('Match result:', match);
+                }
+                
+                if (match) {
+                    const lp = match[1];
+                    const symbol = match[2];
+                    const fullName = match[3].trim();
+                    const klasa = match[4];
+                    const czesne = match[5];
+                    const nadplata = match[6];
+                    const razem = match[7]; // This should be the balance
+                    
+                    const nameParts = fullName.split(/\s+/);
+                    if (nameParts.length >= 2) {
+                        const surname = nameParts[0];
+                        const name = nameParts.slice(1).join(' ');
+                        
+                        // Parse balance - handle Polish number format
+                        let cleanBalanceStr = razem;
+                        cleanBalanceStr = cleanBalanceStr.replace(/\s/g, ''); // Remove spaces (thousands separator)
+                        cleanBalanceStr = cleanBalanceStr.replace(',', '.'); // Replace comma with dot (decimal separator)
+                        const balance = parseFloat(cleanBalanceStr);
+                        
+                        console.log('Table row match found:', { lp, symbol, surname, name, razem, balance });
+                        
+                        if (!isNaN(balance)) {
+                            const id = `${surname}_${name}_${month}`;
+                            
+                            // Clean klasa value - remove comma and decimal places
+                            const cleanKlasa = klasa.replace(/,.*$/, ''); // Remove everything after comma
+                            
+                            extractedRecords.push({
+                                id: id,
+                                nazwisko: surname,
+                                imie: name,
+                                klasa: cleanKlasa,
+                                miesiac: month,
+                                razem: balance
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // If no table rows found, fall back to word-based extraction
+            if (mergedData.length === 0) {
+                console.log('No table rows found, falling back to word-based extraction');
+                // Use the same extraction logic as the main page
+                const words = text.split(/\s+/).filter(item => item.trim());
+            
+                // Look for KRAKOW_SSP7 patterns first
+                const symbolMatches = [];
+                for (let i = 0; i < words.length; i++) {
+                    if (/^KRAKOW_SSP7-\d+$/.test(words[i])) {
+                    symbolMatches.push(i);
+                }
+            }
+            
+            // For each symbol match, try to extract the full record
+            for (const symbolIndex of symbolMatches) {
+                try {
+                    // Get surrounding context
+                    const startIndex = Math.max(0, symbolIndex - 2);
+                    const endIndex = Math.min(words.length, symbolIndex + 15);
+                    const context = words.slice(startIndex, endIndex);
+                    
+                    // Look for line number before symbol
+                    let lpIndex = -1;
+                    for (let i = symbolIndex - 1; i >= Math.max(0, symbolIndex - 5); i--) {
+                        if (/^\d+$/.test(words[i])) {
+                            lpIndex = i;
+                            break;
+                        }
+                    }
+                    
+                    if (lpIndex === -1) continue;
+                    
+                    const lp = words[lpIndex];
+                    const symbol = words[symbolIndex];
+                    
+                    // Find name parts after symbol
+                    let nameParts = [];
+                    let nameEndIndex = symbolIndex + 1;
+                    
+                    for (let j = symbolIndex + 1; j < Math.min(words.length, symbolIndex + 8); j++) {
+                        const part = words[j];
+                        // If it's a number (including negative), we've reached the end of the name
+                        if (/^-?\d+([.,]\d+)?$/.test(part)) {
+                            nameEndIndex = j;
+                            break;
+                        }
+                        nameParts.push(part);
+                    }
+                    
+                    if (nameParts.length >= 2) {
+                        const surname = nameParts[0];
+                        const name = nameParts.slice(1).join(' ');
+                        
+                        // Extract the numeric values after the name
+                        const numericParts = words.slice(nameEndIndex, nameEndIndex + 10);
+                        
+                        // Look for the balance - it should be the last numeric value in the sequence
+                        // Based on PDF structure: Klasa, Czesne, Nadpłata czesne, Razem (balance)
+                        let balance = null;
+                        let balanceStr = '';
+                        
+                        console.log('Numeric parts found:', numericParts);
+                        
+                        // The balance should be the last value in the sequence (Razem column)
+                        if (numericParts.length >= 4) {
+                            // Take the last value as it should be the "Razem" (total) column
+                            balanceStr = numericParts[numericParts.length - 1];
+                        } else if (numericParts.length > 0) {
+                            // Fallback: take the last available numeric value
+                            balanceStr = numericParts[numericParts.length - 1];
+                        }
+                        
+                        // Additional check: look for values that look like balances (with spaces or commas)
+                        if (!balanceStr || balanceStr === '0' || balanceStr === '0,00') {
+                            for (let k = numericParts.length - 1; k >= 0; k--) {
+                                const part = numericParts[k];
+                                // Look for values with spaces (thousands separator) or commas (decimal separator)
+                                if (/\d+\s\d+([.,]\d+)?$/.test(part) || /^-\d+\s\d+([.,]\d+)?$/.test(part)) {
+                                    balanceStr = part;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (balanceStr) {
+                            // Parse balance - handle Polish number format
+                            // Polish format: "5 840,00" -> 5840.00, "-2 983,00" -> -2983.00
+                            let cleanBalanceStr = balanceStr;
+                            
+                            // Remove spaces (thousands separator) but keep the comma (decimal separator)
+                            cleanBalanceStr = cleanBalanceStr.replace(/\s/g, '');
+                            
+                            // Replace comma with dot for decimal separator
+                            cleanBalanceStr = cleanBalanceStr.replace(',', '.');
+                            
+                            balance = parseFloat(cleanBalanceStr);
+                            
+                            console.log('Balance parsing:', { 
+                                original: balanceStr, 
+                                cleaned: cleanBalanceStr, 
+                                parsed: balance,
+                                surname, 
+                                name 
+                            });
+                            
+                            if (!isNaN(balance) && surname && name) {
+                                const id = `${surname}_${name}_${month}`;
+                                
+                                // Clean klasa value - remove comma and decimal places
+                                const rawKlasa = numericParts[0] || '';
+                                const cleanKlasa = rawKlasa.replace(/,.*$/, ''); // Remove everything after comma
+                                
+                                extractedRecords.push({
+                                    id: id,
+                                    nazwisko: surname,
+                                    imie: name,
+                                    klasa: cleanKlasa,
+                                    miesiac: month,
+                                    razem: balance
+                                });
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error processing symbol match:', error);
+                }
+            }
+            }
+            
+            return extractedRecords; // Return the extracted records
+        }
+        
+        function updateStats() {
+            document.getElementById('totalFiles').textContent = uploadedFiles.length;
+            document.getElementById('totalRecords').textContent = mergedData.length;
+            
+            const uniquePeople = new Set(mergedData.map(record => `${record.nazwisko}_${record.imie}`));
+            document.getElementById('uniquePeople').textContent = uniquePeople.size;
+        }
+        
+        function showDataPreview() {
+            const previewDiv = document.getElementById('dataPreview');
+            const previewData = mergedData.slice(0, 20);
+            
+            let tableHTML = '<table><thead><tr><th>ID</th><th>Nazwisko</th><th>Imię</th><th>Klasa</th><th>Miesiąc</th><th>Razem</th></tr></thead><tbody>';
+            
+            previewData.forEach(record => {
+                tableHTML += `<tr>
+                    <td>${record.id}</td>
+                    <td>${record.nazwisko}</td>
+                    <td>${record.imie}</td>
+                    <td>${record.klasa}</td>
+                    <td>${record.miesiac}</td>
+                    <td>${record.razem.toFixed(2)}</td>
+                </tr>`;
+            });
+            
+            tableHTML += '</tbody></table>';
+            previewDiv.innerHTML = tableHTML;
+        }
+        
+        function downloadMergedPDF() {
+            if (mergedData.length === 0) {
+                showStatus('No data to download. Please process PDFs first.', 'error');
+                return;
+            }
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Add title
+            doc.setFontSize(16);
+            doc.text('Merged Balance Report', 14, 22);
+            
+            // Add table
+            doc.autoTable({
+                head: [['ID', 'Nazwisko', 'Imię', 'Klasa', 'Miesiąc', 'Razem']],
+                body: mergedData.map(record => [
+                    record.id,
+                    record.nazwisko,
+                    record.imie,
+                    record.klasa,
+                    record.miesiac,
+                    record.razem.toFixed(2)
+                ]),
+                startY: 30,
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [66, 139, 202] }
+            });
+            
+            doc.save(`merged_balance_report_${new Date().toISOString().split('T')[0]}.pdf`);
+            showStatus('Merged PDF downloaded successfully!', 'success');
+        }
+        
+        function downloadCSV() {
+            if (mergedData.length === 0) {
+                showStatus('No data to download. Please process PDFs first.', 'error');
+                return;
+            }
+            
+            const csvContent = [
+                'ID,Nazwisko,Imię,Klasa,Miesiąc,Razem',
+                ...mergedData.map(record => 
+                    `"${record.id}","${record.nazwisko}","${record.imie}","${record.klasa}","${record.miesiac}","${record.razem.toFixed(2)}"`
+                )
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `merged_balance_report_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showStatus('CSV file downloaded successfully!', 'success');
+        }
+    </script>
+</body>
+</html>
